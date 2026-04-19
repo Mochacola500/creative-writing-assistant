@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Creative Writing Assistant{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="{{ url_for('index') }}">Creative Writing Assistant</a>
+        </div>
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">Home</a>
+            <a href="{{ url_for('analyze') }}" class="{% if request.endpoint == 'analyze' %}active{% endif %}">Analyze</a>
+            <a href="{{ url_for('simulate') }}" class="{% if request.endpoint == 'simulate' %}active{% endif %}">Style Sim</a>
+            <a href="{{ url_for('plot') }}" class="{% if request.endpoint == 'plot' %}active{% endif %}">Plot</a>
+            <a href="{{ url_for('novel') }}" class="{% if request.endpoint == 'novel' %}active{% endif %}">Novel</a>
+            <a href="{{ url_for('guidelines') }}" class="{% if request.endpoint == 'guidelines' %}active{% endif %}">Guidelines</a>
+            <a href="{{ url_for('library') }}" class="{% if request.endpoint == 'library' %}active{% endif %}">Library</a>
+            <a href="{{ url_for('settings_page') }}" class="{% if request.endpoint == 'settings_page' %}active{% endif %}">Settings</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <p>Creative Writing Assistant &mdash; AI-Powered Writing Analysis</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

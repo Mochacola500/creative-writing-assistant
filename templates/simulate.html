@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Style Simulation – Creative Writing Assistant{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Author Style Simulation</h1>
+    <p>Enter reference text and select an author to generate text in their style.</p>
+</div>
+
+<form method="POST" class="form-card" id="simulate-form">
+    <div class="form-group">
+        <label for="author">Select Author</label>
+        <select id="author" name="author" required>
+            <option value="">-- Choose an author --</option>
+            {% for author in authors %}
+            <option value="{{ author }}" {% if selected_author == author %}selected{% endif %}>
+                {{ author | replace('_', ' ') | title }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    {% if selected_author and author_profiles.get(selected_author) %}
+    {% set p = author_profiles[selected_author] %}
+    <div class="author-info">
+        <p><strong>{{ selected_author | replace('_', ' ') | title }}</strong></p>
+        <p>{{ p.description }}</p>
+        {% if p.get('sentence_patterns') %}
+        <details><summary>Sentence Patterns</summary>
+            <ul>{% for sp in p['sentence_patterns'] %}<li>{{ sp }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+        {% if p.get('vocabulary_register') %}
+        <details><summary>Vocabulary</summary><p>{{ p['vocabulary_register'] }}</p></details>
+        {% endif %}
+        {% if p.get('narrative_techniques') %}
+        <details><summary>Narrative Techniques</summary>
+            <ul>{% for nt in p['narrative_techniques'] %}<li>{{ nt }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+        {% if p.get('dialogue_style') %}
+        <details><summary>Dialogue Style</summary><p>{{ p['dialogue_style'] }}</p></details>
+        {% endif %}
+        {% if p.get('pov_tendency') %}
+        <details><summary>Point of View</summary><p>{{ p['pov_tendency'] }}</p></details>
+        {% endif %}
+        {% if p.get('avoidance') %}
+        <details><summary>Never Uses</summary>
+            <ul>{% for a in p['avoidance'] %}<li>{{ a }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="form-group">
+        <label for="sample_text">Reference Text</label>
+        <textarea id="sample_text" name="sample_text" rows="8" placeholder="Enter reference text...">{{ sample_text }}</textarea>
+    </div>
+
+    <div class="form-group">
+        <label for="output_length">Output Length</label>
+        <select id="output_length" name="output_length">
+            <option value="150" {% if output_length == 150 %}selected{% endif %}>Short (~150 words)</option>
+            <option value="300" {% if output_length == 300 %}selected{% endif %}>Medium (~300 words)</option>
+            <option value="500" {% if output_length == 500 %}selected{% endif %}>Long (~500 words)</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="language">Language</label>
+        <select id="language" name="language">
+            <option value="English" {% if language == 'English' %}selected{% endif %}>English</option>
+            <option value="Korean" {% if language == 'Korean' %}selected{% endif %}>Korean (한국어)</option>
+            <option value="Japanese" {% if language == 'Japanese' %}selected{% endif %}>Japanese (日本語)</option>
+            <option value="Chinese" {% if language == 'Chinese' %}selected{% endif %}>Chinese (中文)</option>
+            <option value="Spanish" {% if language == 'Spanish' %}selected{% endif %}>Spanish (Español)</option>
+            <option value="French" {% if language == 'French' %}selected{% endif %}>French (Français)</option>
+            <option value="German" {% if language == 'German' %}selected{% endif %}>German (Deutsch)</option>
+        </select>
+    </div>
+
+    <button type="submit" id="submit-btn" class="btn btn-primary">
+        <span id="btn-text">Generate</span>
+        <span id="btn-spinner" class="btn-spinner" style="display:none;"></span>
+    </button>
+</form>
+
+<div id="error-area">
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+</div>
+
+{% if result %}
+<div class="result-section">
+    <h2>✍️ {{ selected_author | replace('_', ' ') | title }} Style Simulation Result</h2>
+    <div class="export-bar">
+        <button class="btn btn-secondary" onclick="exportSimulation('txt')">📄 Export TXT</button>
+        <button class="btn btn-secondary" onclick="exportSimulation('md')">📝 Export Markdown</button>
+        <button class="btn btn-secondary" onclick="saveSimulation()">💾 Save to Library</button>
+    </div>
+    <div class="prose generated-text" id="simulate-result">{{ result | nl2br }}</div>
+</div>
+{% endif %}
+
+<script>
+var _simulateData = {
+    author: {{ selected_author | tojson }},
+    result: {{ result | tojson }}
+};
+
+function exportSimulation(format) {
+    var d = _simulateData;
+    if (!d.result) return;
+    var safeAuthor = d.author.replace(/[^a-zA-Z0-9_]/g, '_');
+    var content = '';
+
+    if (format === 'txt') {
+        content += 'Style Simulation – ' + d.author.replace(/_/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); }) + '\n';
+        content += '='.repeat(60) + '\n\n';
+        content += d.result + '\n';
+    } else if (format === 'md') {
+        content += '# Style Simulation – ' + d.author.replace(/_/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); }) + '\n\n';
+        content += d.result + '\n';
+    }
+
+    var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'style_' + safeAuthor + (format === 'md' ? '.md' : '.txt');
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+function saveSimulation() {
+    if (!_simulateData.result) return;
+    fetch('/api/save-simulation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(_simulateData),
+    }).then(function(r) { return r.json(); }).then(function(data) {
+        if (data.id) {
+            alert('Saved to library! ID: ' + data.id);
+        } else {
+            alert('Save failed: ' + (data.error || 'Unknown error'));
+        }
+    }).catch(function(err) {
+        alert('Save error: ' + err.message);
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('simulate-form');
+    const btn = document.getElementById('submit-btn');
+    const errorArea = document.getElementById('error-area');
+
+    document.getElementById('sample_text').addEventListener('input', function() {
+        if (errorArea && this.value.trim()) errorArea.innerHTML = '';
+    });
+
+    document.getElementById('author').addEventListener('change', function() {
+        if (errorArea && this.value) errorArea.innerHTML = '';
+    });
+
+    form.addEventListener('submit', function() {
+        btn.disabled = true;
+        document.getElementById('btn-text').textContent = 'Generating...';
+        document.getElementById('btn-spinner').style.display = 'inline-block';
+        if (errorArea) {
+            errorArea.innerHTML = '';
+        }
+    });
+});
+</script>
+{% endblock %}

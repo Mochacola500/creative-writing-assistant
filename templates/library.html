@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Library – Creative Writing Assistant{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Library</h1>
+    <p>Your saved novels and style simulations.</p>
+</div>
+
+{% if not outputs %}
+<div class="result-section">
+    <p class="prose" style="text-align:center; padding: 2rem 0; color: var(--text-muted);">
+        No saved outputs yet. Generate a novel or style simulation and click "Save to Library" to store it here.
+    </p>
+</div>
+{% else %}
+<div class="library-grid">
+    {% for item in outputs %}
+    <div class="library-card" data-id="{{ item.id }}">
+        <div class="library-card-header">
+            <span class="library-badge {{ 'badge-novel' if item.type == 'novel' else 'badge-sim' }}">
+                {{ '📖 Novel' if item.type == 'novel' else '✍️ Simulation' }}
+            </span>
+            <button class="btn-icon btn-delete" onclick="deleteOutput('{{ item.id }}')" title="Delete">🗑️</button>
+        </div>
+
+        {% if item.type == 'novel' %}
+        <h3 class="library-title">{{ item.data.title | default('Untitled') }}</h3>
+        <p class="library-author">by {{ item.data.author | default('Unknown') }}</p>
+        <p class="library-meta">{{ item.data.chapters | length }} chapters &middot; {{ item.created_at[:10] }}</p>
+        {% else %}
+        <h3 class="library-title">{{ item.data.author | replace('_', ' ') | title }} Style</h3>
+        <p class="library-meta">{{ item.created_at[:10] }}</p>
+        {% endif %}
+
+        <div class="library-actions">
+            <a href="/api/outputs/{{ item.id }}/download?format=txt" class="btn btn-secondary btn-sm">📄 TXT</a>
+            <a href="/api/outputs/{{ item.id }}/download?format=md" class="btn btn-secondary btn-sm">📝 MD</a>
+            <button class="btn btn-secondary btn-sm" onclick="viewOutput('{{ item.id }}', '{{ item.type }}')">👁️ View</button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div id="viewer-modal" class="modal" style="display:none;">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="viewer-title"></h3>
+            <button class="btn-icon" onclick="closeViewer()">✕</button>
+        </div>
+        <div id="viewer-body" class="prose"></div>
+    </div>
+</div>
+
+<script>
+function deleteOutput(id) {
+    if (!confirm('Delete this output?')) return;
+    fetch('/api/outputs/' + id, { method: 'DELETE' })
+    .then(function(r) { return r.json(); })
+    .then(function() { location.reload(); })
+    .catch(function(err) { alert('Delete failed: ' + err.message); });
+}
+
+function viewOutput(id, type) {
+    fetch('/api/outputs/' + id)
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        var modal = document.getElementById('viewer-modal');
+        var title = document.getElementById('viewer-title');
+        var body = document.getElementById('viewer-body');
+
+        if (type === 'novel') {
+            var d = data.data;
+            title.textContent = d.title || 'Untitled';
+            var html = '<p class="author-credit">by ' + (d.author || 'Unknown') + '</p>';
+            for (var i = 0; i < d.chapters.length; i++) {
+                var ch = d.chapters[i];
+                html += '<h4>Chapter ' + ch.chapter_num + ': ' + escapeHtml(ch.title) + '</h4>';
+                html += '<div class="prose">' + escapeHtml(ch.content).replace(/\n/g, '<br>\n') + '</div><hr>';
+            }
+            body.innerHTML = html;
+        } else {
+            var d = data.data;
+            title.textContent = (d.author || '').replace(/_/g, ' ').replace(/\b\w/g, function(c){ return c.toUpperCase(); }) + ' Style';
+            body.innerHTML = '<div class="prose">' + escapeHtml(d.result || '').replace(/\n/g, '<br>\n') + '</div>';
+        }
+
+        modal.style.display = 'flex';
+    })
+    .catch(function(err) { alert('Load failed: ' + err.message); });
+}
+
+function closeViewer() {
+    document.getElementById('viewer-modal').style.display = 'none';
+}
+
+function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.appendChild(document.createTextNode(text));
+    return div.innerHTML;
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeViewer();
+});
+</script>
+{% endblock %}

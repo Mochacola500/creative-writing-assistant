@@ -1,0 +1,414 @@
+{% extends "base.html" %}
+{% block title %}Novel Writing – Creative Writing Assistant{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Long-Form Novel Writing</h1>
+    <p>Select an author style and enter a premise to generate a full-length novel.</p>
+</div>
+
+<form method="POST" class="form-card" id="novel-form">
+    <div class="form-group">
+        <label for="author">Select Author</label>
+        <select id="author" name="author" required>
+            <option value="">-- Choose an author --</option>
+            {% for author in authors %}
+            <option value="{{ author }}" {% if selected_author == author %}selected{% endif %}>
+                {{ author | replace('_', ' ') | title }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    {% if selected_author and author_profiles.get(selected_author) %}
+    {% set p = author_profiles[selected_author] %}
+    <div class="author-info">
+        <p><strong>{{ selected_author | replace('_', ' ') | title }}</strong></p>
+        <p>{{ p.description }}</p>
+        {% if p.get('sentence_patterns') %}
+        <details><summary>Sentence Patterns</summary>
+            <ul>{% for sp in p['sentence_patterns'] %}<li>{{ sp }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+        {% if p.get('vocabulary_register') %}
+        <details><summary>Vocabulary</summary><p>{{ p['vocabulary_register'] }}</p></details>
+        {% endif %}
+        {% if p.get('narrative_techniques') %}
+        <details><summary>Narrative Techniques</summary>
+            <ul>{% for nt in p['narrative_techniques'] %}<li>{{ nt }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+        {% if p.get('dialogue_style') %}
+        <details><summary>Dialogue Style</summary><p>{{ p['dialogue_style'] }}</p></details>
+        {% endif %}
+        {% if p.get('pov_tendency') %}
+        <details><summary>Point of View</summary><p>{{ p['pov_tendency'] }}</p></details>
+        {% endif %}
+        {% if p.get('avoidance') %}
+        <details><summary>Never Uses</summary>
+            <ul>{% for a in p['avoidance'] %}<li>{{ a }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="form-group">
+        <label for="background">Background / Premise</label>
+        <textarea id="background" name="background" rows="6" placeholder="Enter the story's background, characters, key events...">{{ background }}</textarea>
+    </div>
+
+    <div class="form-row">
+        <div class="form-group">
+            <label for="num_chapters">Number of Chapters</label>
+            <select id="num_chapters" name="num_chapters">
+                <option value="3" {% if num_chapters == 3 %}selected{% endif %}>3 chapters (short)</option>
+                <option value="5" {% if num_chapters == 5 %}selected{% endif %}>5 chapters (medium)</option>
+                <option value="8" {% if num_chapters == 8 %}selected{% endif %}>8 chapters (long)</option>
+                <option value="12" {% if num_chapters == 12 %}selected{% endif %}>12 chapters (epic)</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="chapter_length">Words per Chapter</label>
+            <select id="chapter_length" name="chapter_length">
+                <option value="400" {% if chapter_length == 400 %}selected{% endif %}>400 words (short)</option>
+                <option value="800" {% if chapter_length == 800 %}selected{% endif %}>800 words (medium)</option>
+                <option value="1200" {% if chapter_length == 1200 %}selected{% endif %}>1200 words (long)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label for="language">Language</label>
+        <select id="language" name="language">
+            <option value="English" {% if language == 'English' %}selected{% endif %}>English</option>
+            <option value="Korean" {% if language == 'Korean' %}selected{% endif %}>Korean (한국어)</option>
+            <option value="Japanese" {% if language == 'Japanese' %}selected{% endif %}>Japanese (日本語)</option>
+            <option value="Chinese" {% if language == 'Chinese' %}selected{% endif %}>Chinese (中文)</option>
+            <option value="Spanish" {% if language == 'Spanish' %}selected{% endif %}>Spanish (Español)</option>
+            <option value="French" {% if language == 'French' %}selected{% endif %}>French (Français)</option>
+            <option value="German" {% if language == 'German' %}selected{% endif %}>German (Deutsch)</option>
+        </select>
+    </div>
+
+    <button type="submit" id="submit-btn" class="btn btn-primary">Write Novel</button>
+</form>
+
+<div id="progress-area" style="display:none;">
+    <div class="progress-card">
+        <div class="progress-header">
+            <span id="progress-status">Preparing...</span>
+            <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+            <div id="progress-bar" class="progress-fill" style="width: 0%;"></div>
+        </div>
+        <div id="progress-log" class="progress-log"></div>
+    </div>
+</div>
+
+<div id="error-area">
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+</div>
+
+<div id="result-area">
+{% if result %}
+<div class="result-section">
+    <h2>📖 {{ result.title }}</h2>
+    <p class="author-credit">by {{ result.author }}</p>
+
+    <div class="export-bar">
+        <button class="btn btn-secondary" onclick="exportNovel('txt')">📄 Export TXT</button>
+        <button class="btn btn-secondary" onclick="exportNovel('md')">📝 Export Markdown</button>
+        <button class="btn btn-secondary" onclick="saveNovel()">💾 Save to Library</button>
+    </div>
+
+    <div class="chapter-list">
+        <h3>Table of Contents</h3>
+        <ul>
+            {% for chapter in result.chapters %}
+            <li><a href="#chapter-{{ chapter.chapter_num }}">Chapter {{ chapter.chapter_num }}: {{ chapter.title }}</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="novel-content">
+        {% for chapter in result.chapters %}
+        <div id="chapter-{{ chapter.chapter_num }}" class="chapter">
+            <h3>Chapter {{ chapter.chapter_num }}: {{ chapter.title }}</h3>
+            <div class="prose chapter-text">{{ chapter.content | nl2br }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+console.log('=== Novel Script Loading ===');
+var _novelData = null;
+{% if result %}
+_novelData = {
+    title: {{ result.title | tojson }},
+    author: {{ result.author | tojson }},
+    chapters: [
+        {% for chapter in result.chapters %}
+        { chapter_num: {{ chapter.chapter_num }}, title: {{ chapter.title | tojson }}, content: {{ chapter.content | tojson }} }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ]
+};
+{% endif %}
+
+function exportNovel(format) {
+    if (!_novelData) return;
+    var d = _novelData;
+    var safeTitle = d.title.replace(/[^a-zA-Z0-9가-힣\s]/g, '').replace(/\s+/g, '_');
+    var content = '';
+
+    if (format === 'txt') {
+        content += d.title + '\n';
+        content += 'by ' + d.author + '\n';
+        content += '='.repeat(60) + '\n\n';
+        for (var i = 0; i < d.chapters.length; i++) {
+            var ch = d.chapters[i];
+            content += 'Chapter ' + ch.chapter_num + ': ' + ch.title + '\n';
+            content += '-'.repeat(40) + '\n\n';
+            content += ch.content + '\n\n';
+        }
+    } else if (format === 'md') {
+        content += '# ' + d.title + '\n\n';
+        content += '*by ' + d.author + '*\n\n';
+        content += '---\n\n';
+        content += '## Table of Contents\n\n';
+        for (var j = 0; j < d.chapters.length; j++) {
+            var ch2 = d.chapters[j];
+            content += '- [Chapter ' + ch2.chapter_num + ': ' + ch2.title + '](#chapter-' + ch2.chapter_num + ')\n';
+        }
+        content += '\n---\n\n';
+        for (var k = 0; k < d.chapters.length; k++) {
+            var ch3 = d.chapters[k];
+            content += '## Chapter ' + ch3.chapter_num + ': ' + ch3.title + '\n\n';
+            content += ch3.content + '\n\n';
+            content += '---\n\n';
+        }
+    }
+
+    var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = safeTitle + (format === 'md' ? '.md' : '.txt');
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+}
+
+function saveNovel() {
+    if (!_novelData) return;
+    fetch('/api/save-novel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(_novelData),
+    }).then(function(r) { return r.json(); }).then(function(data) {
+        if (data.id) {
+            alert('Saved to library! ID: ' + data.id);
+        } else {
+            alert('Save failed: ' + (data.error || 'Unknown error'));
+        }
+    }).catch(function(err) {
+        alert('Save error: ' + err.message);
+    });
+}
+
+(function() {
+    try {
+        console.log('IIFE Starting...');
+        var form = document.getElementById('novel-form');
+        console.log('Form element found:', !!form);
+        if (!form) {
+            console.error('Form #novel-form not found!');
+            return;
+        }
+
+        var btn = document.getElementById('submit-btn');
+        var errorArea = document.getElementById('error-area');
+        var progressArea = document.getElementById('progress-area');
+        var progressBar = document.getElementById('progress-bar');
+        var progressPct = document.getElementById('progress-pct');
+        var progressStatus = document.getElementById('progress-status');
+        var progressLog = document.getElementById('progress-log');
+        var resultArea = document.getElementById('result-area');
+
+        console.log('Attaching submit listener...');
+console.log('Attaching submit listener...');
+
+        document.getElementById('background').addEventListener('input', function() {
+            if (errorArea && this.value.trim()) errorArea.innerHTML = '';
+        });
+
+        document.getElementById('author').addEventListener('change', function() {
+            if (errorArea && this.value) errorArea.innerHTML = '';
+        });
+
+        form.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        btn.disabled = true;
+        btn.textContent = 'Writing...';
+        if (errorArea) errorArea.innerHTML = '';
+        if (resultArea) resultArea.innerHTML = '';
+
+        progressArea.style.display = 'block';
+        progressBar.style.width = '0%';
+        progressPct.textContent = '0%';
+        progressStatus.textContent = 'Starting...';
+        progressLog.innerHTML = '';
+
+        var data = {
+            author_name: document.getElementById('author').value,
+            background: document.getElementById('background').value,
+            num_chapters: parseInt(document.getElementById('num_chapters').value),
+            chapter_length: parseInt(document.getElementById('chapter_length').value),
+            language: document.getElementById('language').value,
+        };
+
+            fetch('/api/generate-novel-stream', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data),
+            }).then(function(response) {
+                if (!response.ok) {
+                    throw new Error('Server returned ' + response.status + ': ' + response.statusText);
+                }
+                if (!response.body || !response.body.getReader) {
+                    throw new Error('Your browser does not support streaming responses. Please use a modern browser.');
+                }
+                var reader = response.body.getReader();
+                var decoder = new TextDecoder();
+                var buffer = '';
+
+                function read() {
+                    return reader.read().then(function(result) {
+                        if (result.done) {
+                            if (buffer.trim()) {
+                                var remaining = buffer.split('\n');
+                                for (var r = 0; r < remaining.length; r++) {
+                                    if (remaining[r].startsWith('data: ')) {
+                                        try {
+                                            var evt = JSON.parse(remaining[r].slice(6));
+                                            handleEvent(evt);
+                                        } catch (e) { /* ignore partial parse at stream end */ }
+                                    }
+                                }
+                            }
+                            return;
+                        }
+                        buffer += decoder.decode(result.value, { stream: true });
+                        var lines = buffer.split('\n');
+                        buffer = lines.pop() || '';
+
+                        for (var i = 0; i < lines.length; i++) {
+                            if (lines[i].startsWith('data: ')) {
+                                try {
+                                    var event = JSON.parse(lines[i].slice(6));
+                                    handleEvent(event);
+                                } catch (err) {
+                                    console.warn('Event parse error:', err, 'Line:', lines[i]);
+                                }
+                            }
+                        }
+                        return read();
+                    }, function(streamErr) {
+                        throw new Error('Stream interrupted: ' + streamErr.message);
+                    });
+                }
+                return read();
+            }).catch(function(err) {
+                console.error('Stream error:', err);
+                progressArea.style.display = 'block';
+                progressStatus.textContent = 'Error: ' + err.message;
+                progressBar.style.width = '0%';
+                progressPct.textContent = '0%';
+                btn.disabled = false;
+                btn.textContent = 'Write Novel';
+            });
+
+            function handleEvent(event) {
+                if (event.progress !== undefined) {
+                    progressBar.style.width = event.progress + '%';
+                    progressPct.textContent = event.progress + '%';
+                }
+                if (event.message) {
+                    progressStatus.textContent = event.message;
+                }
+
+                if (event.type === 'chapter_start' || event.type === 'outline' || event.type === 'start') {
+                    var entry = document.createElement('div');
+                    entry.className = 'log-entry';
+                    entry.textContent = '⏳ ' + event.message;
+                    progressLog.appendChild(entry);
+                }
+
+                if (event.type === 'chapter_done') {
+                    var entry = document.createElement('div');
+                    entry.className = 'log-entry done';
+                    entry.textContent = '✅ ' + event.message;
+                    progressLog.appendChild(entry);
+                }
+
+                if (event.type === 'done') {
+                    progressArea.style.display = 'none';
+                    btn.disabled = false;
+                    btn.textContent = 'Write Novel';
+
+                    var d = event.data;
+                    _novelData = d;
+
+                    var html = '<div class="result-section">';
+                    html += '<h2>📖 ' + escapeHtml(d.title) + '</h2>';
+                    html += '<p class="author-credit">by ' + escapeHtml(d.author) + '</p>';
+                    html += '<div class="export-bar"><button class="btn btn-secondary" onclick="exportNovel(\'txt\')">📄 Export TXT</button><button class="btn btn-secondary" onclick="exportNovel(\'md\')">📝 Export Markdown</button><button class="btn btn-secondary" onclick="saveNovel()">💾 Save to Library</button></div>';
+                    html += '<div class="chapter-list"><h3>Table of Contents</h3><ul>';
+                    for (var i = 0; i < d.chapters.length; i++) {
+                        var ch = d.chapters[i];
+                        html += '<li><a href="#chapter-' + ch.chapter_num + '">Chapter ' + ch.chapter_num + ': ' + escapeHtml(ch.title) + '</a></li>';
+                    }
+                    html += '</ul></div><div class="novel-content">';
+                    for (var j = 0; j < d.chapters.length; j++) {
+                        var ch2 = d.chapters[j];
+                        html += '<div id="chapter-' + ch2.chapter_num + '" class="chapter">';
+                        html += '<h3>Chapter ' + ch2.chapter_num + ': ' + escapeHtml(ch2.title) + '</h3>';
+                        html += '<div class="prose chapter-text">' + escapeHtml(ch2.content).replace(/\n/g, '<br>\n') + '</div>';
+                        html += '</div>';
+                    }
+                    html += '</div></div>';
+                    resultArea.innerHTML = html;
+                }
+
+                if (event.type === 'error') {
+                    progressArea.style.display = 'none';
+                    btn.disabled = false;
+                    btn.textContent = 'Write Novel';
+                    errorArea.innerHTML = '<div class="alert alert-error">' + escapeHtml(event.message) + '</div>';
+                }
+            }
+        });
+        console.log('Submit listener attached successfully.');
+    } catch (err) {
+        console.error('Novel script error:', err);
+    }
+
+    function escapeHtml(text) {
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(text));
+        return div.innerHTML;
+    }
+})();
+console.log('=== Novel Script Loaded ===');
+</script>
+{% endblock %}

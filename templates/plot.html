@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Plot Development – Creative Writing Assistant{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Plot Development Suggestions</h1>
+    <p>Enter story elements and get AI-powered plot ideas and structure recommendations.</p>
+</div>
+
+<form method="POST" class="form-card" id="plot-form">
+    <div class="form-row">
+        <div class="form-group">
+            <label for="characters">Characters <small>(comma-separated)</small></label>
+            <input type="text" id="characters" name="characters" value="{{ characters }}" placeholder="e.g., detective, victim, suspect">
+        </div>
+        <div class="form-group">
+            <label for="setting">Setting <small>(comma-separated)</small></label>
+            <input type="text" id="setting" name="setting" value="{{ setting }}" placeholder="e.g., abandoned lighthouse, stormy night">
+        </div>
+    </div>
+    <div class="form-row">
+        <div class="form-group">
+            <label for="theme">Theme <small>(comma-separated)</small></label>
+            <input type="text" id="theme" name="theme" value="{{ theme }}" placeholder="e.g., isolation, redemption, pursuit of truth">
+        </div>
+        <div class="form-group">
+            <label for="conflict">Conflict <small>(comma-separated)</small></label>
+            <input type="text" id="conflict" name="conflict" value="{{ conflict }}" placeholder="e.g., murder mystery, external threat">
+        </div>
+    </div>
+
+    <button type="submit" id="submit-btn" class="btn btn-primary">Get Plot Suggestions</button>
+</form>
+
+<div id="error-area">
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+</div>
+
+{% if result %}
+<div class="results">
+    {% if result.get('ai_suggestions') and result['ai_suggestions'].get('suggestions') %}
+    <div class="result-section">
+        <h2>🤖 AI Plot Ideas</h2>
+        <div class="prose">{{ result['ai_suggestions']['suggestions'] | nl2br }}</div>
+    </div>
+    {% endif %}
+
+    {% if result.get('traditional_suggestions') %}
+    <div class="result-section">
+        <h2>📚 Structure-Based Suggestions</h2>
+        <ul class="bullet-list">
+            {% for t in result['traditional_suggestions'] %}
+            <li>{{ t }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if result.get('plot_structure_recommendations') %}
+    <div class="result-section">
+        <h2>🗺️ Plot Structure Recommendations</h2>
+        <ul class="bullet-list">
+            {% for s in result['plot_structure_recommendations'] %}
+            <li>{{ s }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if result.get('conflict_development') %}
+    <div class="result-section">
+        <h2>⚡ Conflict Development Strategy</h2>
+        <ul class="bullet-list">
+            {% for c in result['conflict_development'] %}
+            <li>{{ c }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('plot-form');
+    const btn = document.getElementById('submit-btn');
+    const errorArea = document.getElementById('error-area');
+
+    form.addEventListener('submit', function() {
+        btn.disabled = true;
+        btn.textContent = 'Generating suggestions...';
+        if (errorArea) {
+            errorArea.innerHTML = '';
+        }
+    });
+});
+</script>
+{% endblock %}

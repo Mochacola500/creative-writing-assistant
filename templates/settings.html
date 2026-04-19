@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Settings – Creative Writing Assistant{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Settings</h1>
+    <p>Configure AI model, generation parameters, UI, and analysis options.</p>
+</div>
+
+{% if message %}
+<div class="alert alert-{{ message_type }}">{{ message }}</div>
+{% endif %}
+
+<div class="settings-grid">
+    <div class="settings-card">
+        <h2>AI Model</h2>
+        <form method="POST">
+            <input type="hidden" name="action" value="update_model">
+            <div class="form-group">
+                <label for="model">Current Model: <strong>{{ sm.get('model', 'gpt-3.5-turbo') }}</strong></label>
+                <select id="model" name="model">
+                    {% for provider, models in available_models.items() %}
+                    <optgroup label="{{ provider_labels.get(provider, provider) }}">
+                        {% for m in models %}
+                        <option value="{{ m }}" {% if sm.get('model') == m %}selected{% endif %}>{{ m }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-secondary">Change Model</button>
+        </form>
+    </div>
+
+    <div class="settings-card">
+        <h2>Generation Parameters</h2>
+        <form method="POST">
+            <input type="hidden" name="action" value="update_params">
+            <div class="form-group">
+                <label for="max_tokens">Max Tokens</label>
+                <input type="number" id="max_tokens" name="max_tokens" min="50" max="32000" value="{{ sm.get('model_params.max_tokens', 1000) }}">
+            </div>
+            <div class="form-group">
+                <label for="temperature">Temperature (Creativity)</label>
+                <input type="number" id="temperature" name="temperature" min="0" max="2" step="0.1" value="{{ sm.get('model_params.temperature', 0.7) }}">
+            </div>
+            <div class="form-group">
+                <label for="top_p">Top-p (Diversity)</label>
+                <input type="number" id="top_p" name="top_p" min="0" max="1" step="0.05" value="{{ sm.get('model_params.top_p', 1.0) }}">
+            </div>
+            <button type="submit" class="btn btn-secondary">Save Parameters</button>
+        </form>
+    </div>
+
+    <div class="settings-card">
+        <h2>Analysis Options</h2>
+        <form method="POST">
+            <input type="hidden" name="action" value="update_analysis">
+            <div class="checkbox-group vertical">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="analysis_style" {% if sm.get('analysis.style', True) %}checked{% endif %}>
+                    Style Analysis
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" name="analysis_depth" {% if sm.get('analysis.depth', True) %}checked{% endif %}>
+                    Literary Depth Analysis
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" name="analysis_genre" {% if sm.get('analysis.genre', True) %}checked{% endif %}>
+                    Genre Classification
+                </label>
+            </div>
+            <button type="submit" class="btn btn-secondary">Save Analysis Options</button>
+        </form>
+    </div>
+
+    <div class="settings-card">
+        <h2>Save & Reset</h2>
+        <div class="settings-actions">
+            <form method="POST" style="display:inline;">
+                <input type="hidden" name="action" value="save">
+                <button type="submit" class="btn btn-primary">Save Settings</button>
+            </form>
+            <form method="POST" style="display:inline;" onsubmit="return confirm('Reset all settings to defaults?');">
+                <input type="hidden" name="action" value="reset">
+                <button type="submit" class="btn btn-danger">Reset to Defaults</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Genre Guidelines – Creative Writing Assistant{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Genre Guidelines</h1>
+    <p>Select a genre to view its characteristics, key elements, writing tips, and AI-enhanced advice.</p>
+</div>
+
+<form method="POST" class="form-card" id="guidelines-form">
+    <div class="form-group">
+        <label for="genre">Select Genre</label>
+        <select id="genre" name="genre" required>
+            <option value="">-- Choose a genre --</option>
+            {% for genre in genres %}
+            <option value="{{ genre }}" {% if selected_genre == genre %}selected{% endif %}>
+                {{ genre | replace('_', ' ') | title }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <button type="submit" id="submit-btn" class="btn btn-primary">View Guidelines</button>
+</form>
+
+<div id="error-area">
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+</div>
+
+{% if result %}
+<div class="result-section">
+    <h2>📖 {{ result.genre | replace('_', ' ') | title }} Genre Guidelines</h2>
+
+    <div class="analysis-block">
+        <h3>Description</h3>
+        <p>{{ result.description }}</p>
+    </div>
+
+    {% if result.get('characteristics') %}
+    <div class="analysis-block">
+        <h3>Characteristics</h3>
+        <ul class="bullet-list">
+            {% for c in result['characteristics'] %}
+            <li>{{ c }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if result.get('key_elements') %}
+    <div class="analysis-block">
+        <h3>Key Elements</h3>
+        <ul class="bullet-list">
+            {% for e in result['key_elements'] %}
+            <li>{{ e }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if result.get('writing_tips') %}
+    <div class="analysis-block">
+        <h3>✍️ Basic Writing Tips</h3>
+        <ul class="bullet-list">
+            {% for t in result['writing_tips'] %}
+            <li>{{ t }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if result.get('recommendations') %}
+    <div class="analysis-block">
+        <h3>💡 Recommendations</h3>
+        <ul class="bullet-list">
+            {% for r in result['recommendations'] %}
+            <li>{{ r }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    {% if result.get('ai_guidelines') and result['ai_guidelines'].get('guidelines') %}
+    <div class="analysis-block">
+        <h3>🤖 AI-Enhanced Guidelines</h3>
+        <div class="prose">{{ result['ai_guidelines']['guidelines'] | nl2br }}</div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('guidelines-form');
+    const btn = document.getElementById('submit-btn');
+    const errorArea = document.getElementById('error-area');
+
+    form.addEventListener('submit', function() {
+        btn.disabled = true;
+        btn.textContent = 'Loading guidelines...';
+        if (errorArea) {
+            errorArea.innerHTML = '';
+        }
+    });
+});
+</script>
+{% endblock %}

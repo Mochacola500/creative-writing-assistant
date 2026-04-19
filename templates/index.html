@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Home – Creative Writing Assistant{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <h1>Creative Writing Assistant</h1>
+    <p class="hero-subtitle">AI-Powered Creative Writing Analysis Tool</p>
+    <div class="status-badge">
+        <span class="status-dot {{ 'online' if status == 'online' else 'offline' }}"></span>
+        <span>{{ status | upper }} &mdash; {{ model_name }} ({{ provider }})</span>
+    </div>
+</div>
+
+<div class="card-grid">
+    <a href="{{ url_for('analyze') }}" class="card">
+        <div class="card-icon">📊</div>
+        <h2>Full Analysis</h2>
+        <p>Analyze style, literary depth, and genre all at once.</p>
+    </a>
+
+    <a href="{{ url_for('simulate') }}" class="card">
+        <div class="card-icon">✍️</div>
+        <h2>Style Simulation</h2>
+        <p>Generate text in the style of famous authors.</p>
+    </a>
+
+    <a href="{{ url_for('plot') }}" class="card">
+        <div class="card-icon">📖</div>
+        <h2>Plot Development</h2>
+        <p>Get plot ideas based on your story elements.</p>
+    </a>
+
+    <a href="{{ url_for('novel') }}" class="card">
+        <div class="card-icon">📝</div>
+        <h2>Novel Writing</h2>
+        <p>Generate a full-length novel from a premise.</p>
+    </a>
+
+    <a href="{{ url_for('guidelines') }}" class="card">
+        <div class="card-icon">📚</div>
+        <h2>Genre Guidelines</h2>
+        <p>View writing techniques and tips for specific genres.</p>
+    </a>
+
+    <a href="{{ url_for('library') }}" class="card">
+        <div class="card-icon">📂</div>
+        <h2>Library</h2>
+        <p>Browse and download your saved novels and simulations.</p>
+    </a>
+
+    <a href="{{ url_for('settings_page') }}" class="card">
+        <div class="card-icon">⚙️</div>
+        <h2>Settings</h2>
+        <p>Configure AI model, parameters, and analysis options.</p>
+    </a>
+</div>
+
+<div class="info-section">
+    <h2>Quick Start</h2>
+    <ol>
+        <li><strong>Text Analysis</strong> – Paste your text on the Analyze page and review the results.</li>
+        <li><strong>Style Simulation</strong> – Generate new text in a chosen author's style.</li>
+        <li><strong>Plot Development</strong> – Enter characters, setting, theme, and conflict for AI plot suggestions.</li>
+        <li><strong>Genre Guidelines</strong> – Get writing tips and AI advice for your chosen genre.</li>
+    </ol>
+
+    <h3>API Key Setup</h3>
+    <p>Create a <code>.env</code> file in the project root and add your API keys:</p>
+    <pre><code>OPENAI_API_KEY=sk-...
+ANTHROPIC_API_KEY=sk-ant-...
+OPENROUTER_API_KEY=your_openrouter_api_key_here</code></pre>
+    <p>Traditional analysis (offline metrics) works without any API key.</p>
+</div>
+{% endblock %}

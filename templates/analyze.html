@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Text Analysis – Creative Writing Assistant{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Text Analysis</h1>
+    <p>Enter text to analyze its style, literary depth, and genre.</p>
+</div>
+
+<form method="POST" class="form-card" id="analyze-form">
+    <div class="form-group">
+        <label for="text">Text to Analyze</label>
+        <textarea id="text" name="text" rows="10" placeholder="Paste or type your text here...">{{ text }}</textarea>
+    </div>
+
+    <div class="checkbox-group">
+        <label class="checkbox-label">
+            <input type="checkbox" name="style" value="on" {% if do_style %}checked{% endif %}>
+            Style Analysis
+        </label>
+        <label class="checkbox-label">
+            <input type="checkbox" name="depth" value="on" {% if do_depth %}checked{% endif %}>
+            Literary Depth
+        </label>
+        <label class="checkbox-label">
+            <input type="checkbox" name="genre" value="on" {% if do_genre %}checked{% endif %}>
+            Genre Classification
+        </label>
+    </div>
+
+    <button type="submit" id="submit-btn" class="btn btn-primary">Analyze</button>
+</form>
+
+<div id="error-area">
+{% if error %}
+<div class="alert alert-error">{{ error }}</div>
+{% endif %}
+</div>
+
+{% if result %}
+<div class="results">
+    {% if result.get('style_analysis') %}
+    <div class="result-section">
+        <h2>📊 Style Analysis</h2>
+        {% set sa = result['style_analysis'] %}
+
+        {% if sa.get('traditional_analysis') %}
+        <div class="metrics-grid">
+            {% set tl = sa['traditional_analysis'].get('text_length', {}) %}
+            <div class="metric-card">
+                <span class="metric-value">{{ tl.get('words', '-') }}</span>
+                <span class="metric-label">Words</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-value">{{ tl.get('sentences', '-') }}</span>
+                <span class="metric-label">Sentences</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-value">{{ tl.get('paragraphs', '-') }}</span>
+                <span class="metric-label">Paragraphs</span>
+            </div>
+            {% set va = sa['traditional_analysis'].get('vocabulary_analysis', {}) %}
+            <div class="metric-card">
+                <span class="metric-value">{{ va.get('lexical_diversity', '-') }}</span>
+                <span class="metric-label">Lexical Diversity</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-value">{{ va.get('unique_word_count', '-') }}</span>
+                <span class="metric-label">Unique Words</span>
+            </div>
+            {% set si = sa['traditional_analysis'].get('style_indicators', {}) %}
+            <div class="metric-card">
+                <span class="metric-value">{{ si.get('complexity', '-') }}</span>
+                <span class="metric-label">Complexity</span>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if sa.get('ai_analysis') %}
+        <div class="analysis-block">
+            <h3>AI Style Analysis</h3>
+            <div class="prose">{{ sa['ai_analysis']['analysis'] | default(sa['ai_analysis']) | nl2br }}</div>
+        </div>
+        {% endif %}
+
+        {% if sa.get('author_similarities') %}
+        <div class="analysis-block">
+            <h3>Author Similarity Comparison</h3>
+            {% set sim = sa['author_similarities'] %}
+            {% if sim.get('ai_comparison') %}
+            <div class="prose">{{ sim['ai_comparison'] | nl2br }}</div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if result.get('literary_depth') %}
+    <div class="result-section">
+        <h2>📚 Literary Depth Analysis</h2>
+        {% set ld = result['literary_depth'] %}
+
+        {% if ld.get('traditional_analysis') %}
+        <div class="metrics-grid">
+            <div class="metric-card">
+                <span class="metric-value">{{ ld['traditional_analysis'].get('word_count', '-') }}</span>
+                <span class="metric-label">Words</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-value">{{ ld['traditional_analysis'].get('text_complexity', '-') }}</span>
+                <span class="metric-label">Complexity</span>
+            </div>
+            <div class="metric-card">
+                <span class="metric-value">{{ ld['traditional_analysis'].get('lexical_diversity', '-') }}</span>
+                <span class="metric-label">Lexical Diversity</span>
+            </div>
+        </div>
+
+        {% if ld['traditional_analysis'].get('element_keyword_hits') %}
+        <div class="keyword-hits">
+            <h3>Keyword Detection</h3>
+            {% for elem, count in ld['traditional_analysis']['element_keyword_hits'].items() %}
+            <div class="hit-bar">
+                <span class="hit-label">{{ elem }}</span>
+                <div class="hit-track">
+                    <div class="hit-fill" style="width: {{ (count / 10 * 100) | int }}%;"></div>
+                </div>
+                <span class="hit-count">{{ count }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endif %}
+
+        {% if ld.get('strengths') %}
+        <div class="analysis-block">
+            <h3>✅ Strengths</h3>
+            <ul class="bullet-list">
+                {% for s in ld['strengths'] %}
+                <li>{{ s }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if ld.get('weaknesses') %}
+        <div class="analysis-block">
+            <h3>⚠️ Areas for Improvement</h3>
+            <ul class="bullet-list">
+                {% for w in ld['weaknesses'] %}
+                <li>{{ w }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if ld.get('recommendations') %}
+        <div class="analysis-block">
+            <h3>💡 Recommendations</h3>
+            <ul class="bullet-list">
+                {% for r in ld['recommendations'] %}
+                <li>{{ r }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if ld.get('ai_analysis') and ld['ai_analysis'].get('analysis') %}
+        <div class="analysis-block">
+            <h3>AI Literary Depth Analysis</h3>
+            <div class="prose">{{ ld['ai_analysis']['analysis'] | nl2br }}</div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if result.get('genre_analysis') %}
+    <div class="result-section">
+        <h2>🏷️ Genre Classification</h2>
+        {% set ga = result['genre_analysis'] %}
+
+        {% if ga.get('recommended_genres') %}
+        <div class="genre-list">
+            {% for item in ga['recommended_genres'] %}
+            <div class="genre-item">
+                <span class="genre-name">{{ item.genre | replace('_', ' ') | title }}</span>
+                <div class="genre-bar">
+                    <div class="genre-fill" style="width: {{ (item.confidence * 100) | int }}%;"></div>
+                </div>
+                <span class="genre-pct">{{ (item.confidence * 100) | int }}%</span>
+                <span class="genre-source">{{ item.source }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if ga.get('ai_classification') and ga['ai_classification'].get('classification') %}
+        <div class="analysis-block">
+            <h3>AI Genre Classification</h3>
+            <div class="prose">{{ ga['ai_classification']['classification'] | nl2br }}</div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('analyze-form');
+    const btn = document.getElementById('submit-btn');
+    const errorArea = document.getElementById('error-area');
+
+    form.addEventListener('submit', function() {
+        btn.disabled = true;
+        btn.textContent = 'Analyzing...';
+        if (errorArea) {
+            errorArea.innerHTML = '';
+        }
+    });
+});
+</script>
+{% endblock %}
