@@ -30,9 +30,11 @@ app = Flask(__name__)
 
 
 @app.template_filter("nl2br")
-def nl2br(value: str) -> str:
-    if not value:
+def nl2br(value):
+    if value is None:
         return ""
+    if not isinstance(value, str):
+        value = str(value)
     return value.replace("\n", "<br>\n")
 
 
